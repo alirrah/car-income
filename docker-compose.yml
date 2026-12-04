@@ -1,0 +1,15 @@
+services:
+  db:
+    image: repo.mohaymen.ir:9095/postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: cars_income
+    ports:
+      - "5433:5432"
+    volumes:
+      - cars_income_pg:/var/lib/postgresql/data
+
+volumes:
+  cars_income_pg:

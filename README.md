@@ -1,36 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# درآمد خودروها (Cars Income)
 
-## Getting Started
+سامانه مدیریت کارکرد رانندگان و مالکین خودرو با Next.js، PostgreSQL و Auth.js.
 
-First, run the development server:
+## امکانات
+
+- ورود با نام کاربری و رمز عبور
+- دسترسی‌های تکی برای هر کاربر
+- ثبت بار (وزن، نرخ، انعام، بارنامه)
+- هزینه خودرو و انتقال بین افراد
+- چند خودرو با سهام تاریخ‌دار مالکین
+- کارکرد ماهانه (تقویم شمسی، ریال) و چاپ/PDF مرورگر
+
+## پیش‌نیاز
+
+- Node.js 20+
+- PostgreSQL (لوکال یا Neon/Supabase)
+
+## راه‌اندازی لوکال
 
 ```bash
+cp .env.example .env
+# در صورت نیاز DATABASE_URL و AUTH_SECRET را تنظیم کنید
+
+# دیتابیس لوکال (اختیاری)
+docker compose up -d
+
+npm install
+npx prisma migrate deploy
+npm run db:seed
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+ورود پیش‌فرض پس از seed:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- نام کاربری: `admin`
+- رمز عبور: `admin123`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## اسکریپت‌ها
 
-## Learn More
+| دستور | توضیح |
+|--------|--------|
+| `npm run dev` | اجرای توسعه |
+| `npm run build` | بیلد production |
+| `npm run start` | اجرای بیلد |
+| `npm test` | تست‌های محاسبه کارکرد |
+| `npm run db:migrate` | اعمال migration |
+| `npm run db:seed` | ساخت کاربر مدیر |
 
-To learn more about Next.js, take a look at the following resources:
+## استقرار روی Vercel
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. دیتابیس PostgreSQL بسازید (Neon یا Supabase).
+2. پروژه را به Vercel وصل کنید.
+3. متغیرهای محیطی را تنظیم کنید:
+   - `DATABASE_URL`
+   - `AUTH_SECRET` (با `openssl rand -base64 32`)
+   - `AUTH_URL` (آدرس دامنه production)
+4. در Build Command از این استفاده کنید:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+prisma migrate deploy && next build
+```
 
-## Deploy on Vercel
+5. یک‌بار seed را از ماشین خود روی دیتابیس production اجرا کنید:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+DATABASE_URL="..." npx prisma db seed
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## فرمول‌ها
+
+- درآمد ناخالص بار: `وزن × نرخ + انعام`
+- سهم راننده: `ناخالص × درصد راننده`
+- خالص بار برای مالکین: `ناخالص − سهم راننده − بارنامه`
+- استخر خودرو: `جمع خالص بارها − جمع هزینه‌های خودرو`
+- سهم مالک: `استخر × درصد سهام + هزینه‌هایی که خودش پرداخته`

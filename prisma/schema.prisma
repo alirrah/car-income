@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Permission {
+  VIEW_OWN_WORK
+  VIEW_ALL_WORK
+  MANAGE_LOADS
+  MANAGE_EXPENSES
+  VIEW_USERS
+  MANAGE_USERS
+  MANAGE_VEHICLES
+}
+
+model User {
+  id             String       @id @default(cuid())
+  name           String
+  username       String       @unique
+  passwordHash   String
+  isActive       Boolean      @default(true)
+  permissions    Permission[]
+  driverPercent  Decimal      @default(16) @db.Decimal(5, 2)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  ownerships     VehicleOwnership[]
+  loadsAsDriver  Load[]             @relation("LoadDriver")
+  loadsCreated   Load[]             @relation("LoadCreator")
+  expensesPaid   VehicleExpense[]   @relation("ExpensePayer")
+  transfersFrom  Transfer[]         @relation("TransferFrom")
+  transfersTo    Transfer[]         @relation("TransferTo")
+}
+
+model Vehicle {
+  id          String   @id @default(cuid())
+  name        String
+  plateNumber String
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  ownerships VehicleOwnership[]
+  loads      Load[]
+  expenses   VehicleExpense[]
+}
+
+model VehicleOwnership {
+  id              String  @id @default(cuid())
+  vehicleId       String
+  userId          String
+  sharePercent    Decimal @db.Decimal(5, 2)
+  effectiveFromYear  Int
+  effectiveFromMonth Int
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([vehicleId, effectiveFromYear, effectiveFromMonth])
+  @@index([userId])
+}
+
+model Load {
+  id            String   @id @default(cuid())
+  vehicleId     String
+  driverId      String
+  date          DateTime
+  jYear         Int
+  jMonth        Int
+  weight        Decimal  @db.Decimal(12, 3)
+  rate          BigInt
+  tip           BigInt   @default(0)
+  waybillCost   BigInt   @default(0)
+  driverPercent Decimal  @db.Decimal(5, 2)
+  description   String?
+  createdById   String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  vehicle   Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  driver    User    @relation("LoadDriver", fields: [driverId], references: [id], onDelete: Restrict)
+  createdBy User    @relation("LoadCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([jYear, jMonth])
+  @@index([vehicleId, jYear, jMonth])
+  @@index([driverId, jYear, jMonth])
+}
+
+model VehicleExpense {
+  id          String   @id @default(cuid())
+  vehicleId   String
+  paidById    String?
+  amount      BigInt
+  date        DateTime
+  jYear       Int
+  jMonth      Int
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  paidBy  User?   @relation("ExpensePayer", fields: [paidById], references: [id], onDelete: SetNull)
+
+  @@index([jYear, jMonth])
+  @@index([vehicleId, jYear, jMonth])
+}
+
+model Transfer {
+  id          String   @id @default(cuid())
+  fromUserId  String
+  toUserId    String
+  amount      BigInt
+  date        DateTime
+  jYear       Int
+  jMonth      Int
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  fromUser User @relation("TransferFrom", fields: [fromUserId], references: [id], onDelete: Restrict)
+  toUser   User @relation("TransferTo", fields: [toUserId], references: [id], onDelete: Restrict)
+
+  @@index([jYear, jMonth])
+  @@index([fromUserId, jYear, jMonth])
+  @@index([toUserId, jYear, jMonth])
+}

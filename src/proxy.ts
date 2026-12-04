@@ -4,9 +4,16 @@ import { getToken } from "next-auth/jwt";
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const isSecure =
+    request.nextUrl.protocol === "https:" ||
+    request.headers.get("x-forwarded-proto") === "https";
+
+  // On HTTPS (Vercel) Auth.js sets `__Secure-authjs.session-token`.
+  // Without secureCookie:true, getToken looks for the wrong name and always redirects.
   const token = await getToken({
     req: request,
     secret: process.env.AUTH_SECRET,
+    secureCookie: isSecure,
   });
 
   const isLoggedIn = !!token;
